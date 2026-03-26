@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  userId          String    @id @default(uuid()) @map("user_id")
+  telegramUserId  String    @unique @map("telegram_user_id")
+  username        String?   @map("username")
+  name            String?   @map("name")
+  contact         String?   @map("contact")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  sessions        Session[]
+  leads           Lead[]
+
+  @@map("users")
+}
+
+model Master {
+  masterId   String  @id @map("id")
+  name       String  @map("name")
+  skill      String  @map("skill")
+  active     Boolean @default(true) @map("active")
+
+  defaultServices Service[] @relation("ServiceDefaultMaster")
+  leads           Lead[]
+
+  @@map("masters")
+}
+
+model Service {
+  serviceCode      String   @id @map("service_code")
+  title            String   @map("title")
+  description      String   @map("description")
+  qualifiersJson   Json     @map("qualifiers_json")
+  active           Boolean  @default(true) @map("active")
+  defaultMasterId  String?  @map("default_master_id")
+
+  defaultMaster    Master?  @relation("ServiceDefaultMaster", fields: [defaultMasterId], references: [masterId])
+  leads            Lead[]
+
+  @@map("services")
+}
+
+model Lead {
+  leadId           String    @id @default(uuid()) @map("id")
+  userId           String    @map("user_id")
+  serviceCode      String?   @map("service_code")
+  taskDescription  String?   @map("task_description")
+  qualificationAnswersJson Json? @map("qualification_answers_json")
+  budgetText       String?   @map("budget_text")
+  deadlineText     String?   @map("deadline_text")
+  status           String    @map("status")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  submittedAt      DateTime? @map("submitted_at")
+
+  materialsJson    Json?     @map("materials_json")
+
+  contactValue     String?   @map("contact_value")
+  contactType      String?   @map("contact_type")
+  clientName       String?   @map("client_name")
+
+  aiSummary        String?   @map("ai_summary")
+  intentConfidence Float?    @map("intent_confidence")
+
+  masterId         String?   @map("master_id")
+  master           Master?   @relation(fields: [masterId], references: [masterId])
+
+  user             User      @relation(fields: [userId], references: [userId])
+  service          Service?  @relation(fields: [serviceCode], references: [serviceCode])
+
+  sessions         Session[]
+  leadEvents       LeadEvent[]
+
+  @@map("leads")
+}
+
+model Session {
+  sessionId    String   @id @default(uuid()) @map("session_id")
+  userId        String   @unique @map("user_id")
+  fsmState     String   @map("fsm_state")
+  currentLeadId String? @map("current_lead_id")
+  contextJson  Json?    @map("context_json")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+  expiresAt    DateTime? @map("expires_at")
+
+  user          User     @relation(fields: [userId], references: [userId])
+  currentLead   Lead?   @relation(fields: [currentLeadId], references: [leadId])
+
+  @@map("sessions")
+}
+
+model LeadEvent {
+  eventId     String   @id @default(uuid()) @map("event_id")
+  leadId      String   @map("lead_id")
+  eventType   String   @map("event_type")
+  payloadJson Json?    @map("payload_json")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  lead         Lead     @relation(fields: [leadId], references: [leadId])
+
+  @@map("lead_events")
+}
+
