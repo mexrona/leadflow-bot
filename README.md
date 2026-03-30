@@ -49,7 +49,9 @@ MVP-бот для агентства/фрилансера: собирает за
   - Telegram Bot API (через `telegraf`)
   - уведомление менеджеру в Telegram (`MANAGER_CHAT_ID`)
 - AI часть в MVP:
-  - локальная эвристическая классификация намерения (`classifyIntent`)
+  - OpenAI (`gpt-4o-mini`) в шаге `AI_INTENT` (свободный ввод)
+  - typing indicator перед LLM-ответом
+  - fallback на локальную эвристику при недоступности API
   - генерация summary для менеджера (`buildManagerSummary`)
 
 ## Команды и управление
@@ -69,6 +71,7 @@ MVP-бот для агентства/фрилансера: собирает за
    - `BOT_TOKEN` — токен Telegram-бота
    - `MANAGER_CHAT_ID` — chat id менеджера для уведомлений
    - `MANAGER_USER_IDS` — (опционально) список Telegram user id через запятую, кому разрешены `/stats` и manager-кнопки
+   - `OPENAI_API_KEY` — API ключ OpenAI
    - `DATABASE_URL` — строка подключения к PostgreSQL (Prisma)
    - (опционально) `AUTO_DB_CREATE=true` — при старте выполнить `prisma db push` + seed
 4. Подготовить БД:

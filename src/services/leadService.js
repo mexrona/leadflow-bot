@@ -34,6 +34,31 @@ function classifyIntent(text, services) {
   return { serviceCode: "", confidence: 0.2 };
 }
 
+function parseLlmIntentResponse(raw, services = []) {
+  const fallback = {
+    serviceCode: "",
+    confidence: 0.2,
+    assistantReply: "",
+  };
+  if (!raw) return fallback;
+
+  try {
+    const cleaned = String(raw).trim().replace(/^```json/i, "").replace(/^```/i, "").replace(/```$/, "").trim();
+    const parsed = JSON.parse(cleaned);
+    const serviceCodes = new Set((services || []).map((s) => s.serviceCode));
+    const serviceCode = serviceCodes.has(parsed.serviceCode) ? parsed.serviceCode : "";
+    const confidenceNum = Number(parsed.confidence);
+    const confidence = Number.isFinite(confidenceNum)
+      ? Math.max(0, Math.min(1, confidenceNum))
+      : fallback.confidence;
+    const assistantReply = String(parsed.assistantReply || "").trim();
+
+    return { serviceCode, confidence, assistantReply };
+  } catch (_e) {
+    return fallback;
+  }
+}
+
 function pickMasterIdForService(serviceCode, servicesByCode) {
   const service = servicesByCode[serviceCode];
   return service?.defaultMasterId || null;
@@ -89,6 +114,7 @@ module.exports = {
   detectContact,
   isValidContact,
   classifyIntent,
+  parseLlmIntentResponse,
   pickMasterIdForService,
   buildReviewText,
   buildManagerSummary,
